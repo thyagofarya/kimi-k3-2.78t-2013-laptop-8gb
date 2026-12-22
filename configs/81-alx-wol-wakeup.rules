@@ -1,0 +1,2 @@
+# Adjust PCI address (e.g. 0000:09:00.0) to match your Ethernet controller from `lspci`
+ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:09:00.0", ATTR{power/wakeup}="enabled"
