@@ -36,13 +36,30 @@ Therefore, native 256-bit **AVX1 `_mm256_add_pd(v, _mm256_mul_pd(w, x))`** with 
 
 ### Live Before vs. After Telemetry (Kimi K3 `2.78T`, `--preset ultra`, 2013 `i7-3537U`)
 
-| Metric (~15 min live run) | Upstream `kimi-k3-in-c` (Ivy Bridge fallback) | **With `ivybridge_avx1_sse41_k3_ops.patch`** |
+| Metric (Full End-to-End Live Run) | Upstream `kimi-k3-in-c` (Ivy Bridge fallback) | **With `ivybridge_avx1_sse41_k3_ops.patch`** |
 |---|---|---|
-| **Weights streamed (`read_bytes`)** | `2.34 GB` *(stuck in Layer 0)* | **`54.73 GB+`** *(streaming ~`63 MB/s` continuously)* |
-| **CPU utilization (`i7-3537U`)** | `197%` *(bottlenecked in `libm::fma()`)* | **`62%`** *(CPU headroom free — now storage-bound!)* |
-| **Peak Resident RAM (`VmRSS`)** | `2.87 GiB` | **`3.15 GB`** *(on 8 GB DDR3, **`0 KB` swap**!)* |
-| **Package Temp (lid closed)** | `65 °C` | **`63–65 °C`** *(was `95 °C` under Windows before dGPU `D3cold`)* |
+| **Weights streamed (`read_bytes`)** | `2.34 GB` *(stalled in Layer 0 after 18 min)* | **`611.06 GB` total** (`435.25 GB` trunk + `175.81 GB` experts) |
+| **CPU utilization (`i7-3537U`)** | `197%` *(bottlenecked in `libm::fma()`)* | **Only `20.0%` of wall clock** (`80.0%` pure disk I/O!) |
+| **USB 3.0 UASP NVMe Trunk Throughput** | — | **`462 MB/s`** (`widen` share **`0%`** = `3.08 s` across 372 binds) |
+| **Steady Decode Speed** | Timed out / stalled | **`15.9 min/token`** (`955.59 s` final step; `22.2 min/token` avg incl. prefill) |
+| **Peak Resident RAM (`PEAK RSS`)** | `2.87 GiB` | **`3.39 GB`** *(on 8 GB DDR3, **`0 KB` swap**, **`0` expert drops**!)* |
+| **Package Temp (lid closed)** | `65 °C` | **`62–63 °C`** *(was `95 °C` under Windows before dGPU `D3cold`)* |
 | **Software `fma@GLIBC` imports** | Present | **0 (`ZERO software fma() calls in bin/k3`)** |
+
+---
+
+## 🏆 Live First 2.78T Inference Proof (Verified End-to-End)
+
+Job `k3_1797962178_ff3ff8` completed **`93/93` layers** end-to-end on the rescued 2013 Dell 14z with **`0` routed expert drops**:
+
+```text
+Prompt : "The capital of Brazil is"
+Flags  : --preset ultra --trunk /mnt/k3trunk --gen 4 --incremental
+Output : " Brasilia, a"
+Time   : 4 tokens in 5323.1 s (1330.78 s/token avg; step 3 = 955.59 s / 15.9 min)
+Memory : PEAK RSS 3.39 GB | 93/93 layers | routed expert drops: 0
+I/O    : trunk 435.25 GB in 941.68 s (462 MB/s) | experts 175.81 GB (80.0% I/O wall clock)
+```
 
 ---
 
