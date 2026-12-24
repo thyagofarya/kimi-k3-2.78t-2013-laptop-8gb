@@ -61,6 +61,21 @@ Memory : PEAK RSS 3.39 GB | 93/93 layers | routed expert drops: 0
 I/O    : trunk 435.25 GB in 941.68 s (462 MB/s) | experts 175.81 GB (80.0% I/O wall clock)
 ```
 
+### 🔥 25-Hour Continuous Stress Proof: 9.50 TB Streamed, 64 Tokens, 3.81 GB Peak RSS
+
+Job `k3_1798029126_4d5a4c` ran continuously for **24h 57m (`89,854.3 s`)** with the laptop lid closed (`56–64 °C`), **0 crashes**, **0 routed expert drops**, **64 full passes (`5,952` trunk binds)**, streaming **`9.50 TB`** (`6,963.96 GB` trunk @ `436 MB/s` + `2,537.11 GB` routed experts; `72.9%` I/O wall clock, `27.1%` CPU on 2013 `i7-3537U`) at **`3.81 GB` Peak RSS**, and saved a **`1.1 GB` `--save-state` checkpoint**:
+
+```text
+Prompt : Optimize kimi-k3-in-c (C99, 2.78T MoE, 93 layers) on 8 GB RAM (PEAK RSS 3.39 GB):
+         Profile: CPU 20% (i7-3537U AVX1), I/O 80% - trunk 462 MB/s on USB3 NVMe (18 GiB free),
+         routed experts 59% of time (25.8 GB/tok at 47 MB/s from 2x HDD, 17-slot cache).
+         Top 3 C99 optimizations (<=4 GB RAM) to slash expert HDD I/O:
+         1.
+Output :  **Expert-Cache Prefetching**: Async prefetch top-8 experts (1.6 GB) into 17-slot cache
+         during trunk compute (462 MB/s), cutting 59% I/O wait by 50% (30% total speedup).
+         2. **Sparse Expert Loading**: Load only active experts (top
+```
+
 ---
 
 ## 🛠️ Rescued Hardware Stack ("Hardware Liberation")
