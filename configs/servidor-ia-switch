@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Mutually-exclusive AI runtime switcher for 8 GB RAM hosts.
+# Ensures Kimi K3 (2.78T) and DeepSeek-V4-Flash (284B) never compete for RAM.
+
+cmd="${1:-status}"
+case "$cmd" in
+  status)
+    echo "=== SYSTEMD SERVICES ==="
+    for svc in deepseek-v4-server.service orni-k3-queue.service; do
+      act=$(systemctl is-active "$svc" 2>/dev/null || true)
+      ena=$(systemctl is-enabled "$svc" 2>/dev/null || true)
+      echo "$svc: active=$act enabled=$ena"
+    done
+    echo "=== MOUNTS ==="
+    df -hT /mnt/deepseek-v4 /mnt/k3trunk 2>/dev/null || true
+    echo "=== MEMORY ==="
+    free -h
+    echo "=== CPU THERMALS ==="
+    for z in /sys/class/thermal/thermal_zone*; do
+      [ -r "$z/temp" ] && echo "$(basename "$z") ($(cat "$z/type" 2>/dev/null)): $(awk '{printf "%.1f°C", $1/1000}' "$z/temp")"
+    done
+    echo "=== LOCAL HEALTH ==="
+    echo -n "DeepSeek-V4 (:8081): "; curl -s --max-time 2 http://127.0.0.1:8081/health || echo "offline"
+    echo ""
+    echo -n "Kimi K3     (:8080): "; curl -s --max-time 2 http://127.0.0.1:8080/health || echo "offline"
+    echo ""
+    ;;
+  deepseek)
+    sudo systemctl disable --now orni-k3-queue.service 2>/dev/null || true
+    sudo systemctl enable --now deepseek-v4-server.service
+    echo "Switched to DeepSeek-V4 (:8081)."
+    ;;
+  kimi)
+    sudo systemctl disable --now deepseek-v4-server.service 2>/dev/null || true
+    sudo systemctl enable --now orni-k3-queue.service
+    echo "Switched to Kimi K3 (:8080)."
+    ;;
+  off)
+    sudo systemctl stop deepseek-v4-server.service orni-k3-queue.service 2>/dev/null || true
+    echo "Stopped both AI services."
+    ;;
+  *)
+    echo "Usage: $0 {status|deepseek|kimi|off}" >&2
+    exit 1
+    ;;
+esac

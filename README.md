@@ -78,6 +78,22 @@ Output :  **Expert-Cache Prefetching**: Async prefetch top-8 experts (1.6 GB) in
 
 ---
 
+## ⚡ Dual-Model 2013 Laptop: DeepSeek-V4-Flash (284B) Alongside Kimi K3 (2.78T)
+
+Using the rescued Dell 14z's two USB 3.0 ports simultaneously (`Driver=uas`, `5000M`), we attached a second USB 3.0 NVMe (`256 GB`, `ext4 -m 0 -T largefile4` at `/mnt/deepseek-v4`) holding `DeepSeek-V4-Flash-0731-UD-Q8_K_XL` (`161.87 GB`, `MXFP4 MoE`, `284.3B` parameters) alongside `/mnt/k3trunk` (`128 GB` Kimi K3 trunk), compiled `llama.cpp` (`-DGGML_NATIVE=ON` Ivy Bridge), and exposed an OpenAI-compatible endpoint (`llama-server` on `:8081` with `-lm mmap -lzm on --no-repack --no-warmup -fit off`) isolated by [`configs/servidor-ia-switch`](configs/servidor-ia-switch) so the two models never compete for the 8 GB RAM.
+
+| Model & Host | Disk Bus & Throughput | Model Load | Steady Decode Speed | Memory (8 GB Host) | CPU Temp |
+|---|---|---|---|---|---|
+| **Kimi K3 (`2.78T`)** on Dell 14z (`i7-3537U`, AVX1) | USB 3.0 UASP (`436–462 MB/s`) + 2× SATA HDD | — | **`15.9–23.4 min/token`** | `3.39–3.81 GB` RSS | `56–64 °C` |
+| **DeepSeek-V4-Flash (`284B`)** on Dell 14z (`i7-3537U`, AVX1) | Dual USB 3.0 UASP (`454 MB/s` direct read) | **`12m10s`** | **`7.16 min/token`** (`429.5 s/tok`) | **`2.67 GiB` RSS** (`6.7 GiB` avail) | `62.5–63.0 °C` |
+| **DeepSeek-V4-Flash (`284B`)** on Inspiron 5481 (`i3-8145U`, AVX2) | USB 3.20 UASP (`431.9 MB/s` across `3.74 TB`) | — | **`~3.8 min/token`** (`~228 s/tok`) | `4.73 GiB` RSS (`0` swaps) | — |
+
+> **Key Memory Flag:** Running a 161.87 GB GGUF on 8 GB RAM with `llama.cpp` requires `-lm mmap -lzm on --no-repack --no-warmup -fit off`. Without `--no-repack`, `llama.cpp` tries to allocate ~140 GB in RAM (`CPU_REPACK`) and aborts.
+
+> **Endpoint Example:** `http://<SERVER_IP>:8081/v1` (`model: deepseek-v4-flash`, toggle safely with `configs/servidor-ia-switch {deepseek|kimi|off}`).
+
+---
+
 ## 🛠️ Rescued Hardware Stack ("Hardware Liberation")
 
 A condemned 2013 ultrabook (broken keyboard, missing battery, overheating discrete GPU) converted into a silent, headless Debian 13 (Trixie) Kimi K3 `2.78T` server:
@@ -135,6 +151,8 @@ Streaming `~120 GB` per token across SATA HDDs means a 2013 laptop is **not** a 
 - [`configs/radeon-runpm.conf`](configs/radeon-runpm.conf) — Powers down legacy hybrid AMD dGPUs into `D3cold`
 - [`configs/99-server-ignore-lid.conf`](configs/99-server-ignore-lid.conf) — Headless lid-closed server operation (`systemd-logind`)
 - [`configs/81-alx-wol-wakeup.rules`](configs/81-alx-wol-wakeup.rules) — Persistent PCI `power/wakeup` rule for Wake-on-LAN on Qualcomm Atheros `alx` NICs
+- [`configs/deepseek-v4-server.service`](configs/deepseek-v4-server.service) — Tuned `llama-server` systemd unit for 161.87 GB `DeepSeek-V4-Flash` on 8 GB RAM (`-np 1 -t 2`)
+- [`configs/servidor-ia-switch`](configs/servidor-ia-switch) — Mutually-exclusive systemd mode switcher between `deepseek-v4-server` (`:8081`) and `orni-k3-queue` (`:8080`)
 
 ---
 

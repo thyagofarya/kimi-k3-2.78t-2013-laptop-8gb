@@ -1,0 +1,17 @@
+[Unit]
+Description=DeepSeek-V4-Flash-0731 llama-server (OpenAI API on :8081)
+After=network-online.target local-fs.target
+Wants=network-online.target
+ConditionPathExists=/mnt/deepseek-v4/DeepSeek-V4-Flash-0731-UD-Q8_K_XL/DeepSeek-V4-Flash-0731-UD-Q8_K_XL-00001-of-00005.gguf
+
+[Service]
+Type=simple
+User=agentiago
+Group=agentiago
+WorkingDirectory=/home/agentiago
+ExecStart=/usr/local/bin/llama-server -m /mnt/deepseek-v4/DeepSeek-V4-Flash-0731-UD-Q8_K_XL/DeepSeek-V4-Flash-0731-UD-Q8_K_XL-00001-of-00005.gguf -lm mmap -lzm on --no-repack --no-warmup -fit off -np 1 -c 2048 -ctk q8_0 -ctv q8_0 -t 2 --host 0.0.0.0 --port 8081 --alias deepseek-v4-flash --reasoning off --reasoning-budget 0
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
