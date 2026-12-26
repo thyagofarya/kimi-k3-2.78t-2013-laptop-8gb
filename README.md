@@ -85,10 +85,10 @@ Using the rescued Dell 14z's two USB 3.0 ports simultaneously (`Driver=uas`, `50
 | Model & Host | Disk Bus & Throughput | Model Load | Steady Decode Speed | Memory (8 GB Host) | CPU Temp |
 |---|---|---|---|---|---|
 | **Kimi K3 (`2.78T`)** on Dell 14z (`i7-3537U`, AVX1) | USB 3.0 UASP (`436–462 MB/s`) + 2× SATA HDD | — | **`15.9–23.4 min/token`** | `3.39–3.81 GB` RSS | `56–64 °C` |
-| **DeepSeek-V4-Flash (`284B`)** on Dell 14z (`i7-3537U`, AVX1) | Dual USB 3.0 UASP (`454 MB/s` direct read) | **`12m10s`** | **`7.16 min/token`** (`429.5 s/tok`) | **`2.67 GiB` RSS** (`6.7 GiB` avail) | `62.5–63.0 °C` |
+| **DeepSeek-V4-Flash (`284B`)** on Dell 14z (`i7-3537U`, AVX1, `-np 1 -t 2`) | Dual USB 3.0 UASP (`454 MB/s` direct read) | **`11m52s`** | **`5.56 min/token`** (`333.59 s/tok`, **+22.3%** vs `-np 4 -t 4` `7.16 min/tok`) | **`2.62 GiB` RSS** (`6.6 GiB` avail) | **`59.5–60.0 °C`** |
 | **DeepSeek-V4-Flash (`284B`)** on Inspiron 5481 (`i3-8145U`, AVX2) | USB 3.20 UASP (`431.9 MB/s` across `3.74 TB`) | — | **`~3.8 min/token`** (`~228 s/tok`) | `4.73 GiB` RSS (`0` swaps) | — |
 
-> **Key Memory Flag:** Running a 161.87 GB GGUF on 8 GB RAM with `llama.cpp` requires `-lm mmap -lzm on --no-repack --no-warmup -fit off`. Without `--no-repack`, `llama.cpp` tries to allocate ~140 GB in RAM (`CPU_REPACK`) and aborts.
+> **Key Memory & Speculative Flags:** Running a 161.87 GB GGUF on 8 GB RAM with `llama.cpp` requires `-lm mmap -lzm on --no-repack --no-warmup -fit off` (without `--no-repack`, `llama.cpp` tries to allocate ~140 GB in RAM and aborts). Tuning to physical cores (`-np 1 -t 2`) delivered a **+22.3% speedup** and **-3 °C** lower temp, and [`configs/deepseek-v4-server.service`](configs/deepseek-v4-server.service) enables zero-RAM lossless `--spec-type ngram-simple` speculative drafting for repetitive coding edits.
 
 > **Endpoint Example:** `http://<SERVER_IP>:8081/v1` (`model: deepseek-v4-flash`, toggle safely with `configs/servidor-ia-switch {deepseek|kimi|off}`).
 
